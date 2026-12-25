@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AC Maint Log" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230f172a'/%3E%3Cpath d='M138 90L100 72V44c0-6-4-10-10-10s-10 4-10 10v28L42 90v12l38-10v24l-12 9v9l22-7 22 7v-9l-12-9V92l38 10V90z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <title>Aircraft Maintenance Log</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --primary: #0f172a; --accent: #0284c7;
+      --accent-soft: #e0f2fe; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --danger: #dc2626; --success: #16a34a; --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header { background: var(--primary); color: #fff; padding: 18px 16px 14px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .tabs { display: flex; gap: 8px; margin-top: 12px; }
+    .tab-btn { flex: 1; padding: 10px 12px; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 600; cursor: pointer; background: rgba(255,255,255,0.12); color: #e2e8f0; transition: 0.2s; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: 0 4px 16px rgba(15,23,42,0.06); border: 1px solid var(--border); }
+    .progress-wrap { margin-bottom: 18px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+    .progress-bar { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 12.5%; transition: width 0.25s ease; }
+    .step-label { font-size: 1.25rem; font-weight: 700; margin: 0 0 6px; color: var(--primary); }
+    .step-hint { font-size: 0.9rem; color: var(--muted); margin: 0 0 16px; }
+    input, textarea, select { width: 100%; padding: 14px; font-size: 1rem; border: 1.5px solid var(--border); border-radius: 12px; outline: none; background: #f8fafc; color: var(--text); }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); background: #fff; }
+    textarea { min-height: 110px; resize: vertical; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip { padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.85rem; border: 1px solid #bae6fd; cursor: pointer; }
+    .wizard-actions { display: flex; gap: 10px; margin-top: 22px; }
+    .btn { flex: 1; padding: 14px 16px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .btn-edit { background: var(--accent-soft); color: var(--accent); padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .filter-bar select, .filter-bar input { width: auto; min-width: 140px; padding: 10px 12px; font-size: 0.9rem; }
+    .actions-group { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .action-btn { border: none; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+    .print-btn { background: var(--primary); color: #fff; }
+    .csv-btn { background: #0f766e; color: #fff; }
+    .json-btn { background: #4338ca; color: #fff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 720px; }
+    th, td { border: 1px solid var(--border); padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; color: var(--primary); font-weight: 700; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #fcfdff; }
+    .print-header { display: none; margin-bottom: 14px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+    .print-header h2 { margin: 0 0 4px; font-size: 1.25rem; }
+    .print-header p { margin: 0; font-size: 0.9rem; color: #333; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 50; }
+    .toast.show { opacity: 1; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff; padding: 0; }
+      header, .filter-bar, .no-print, .tabs, #wizardView, .toast { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      #recordsView { display: block !important; }
+      .print-header { display: block; }
+      table { min-width: 100%; font-size: 0.82rem; }
+      th, td { border: 1px solid #000; padding: 6px; }
+      th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aircraft Maintenance Log</h1>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabEntry" onclick="switchTab('entry')">New Entry</button>
+      <button class="tab-btn" id="tabRecords" onclick="switchTab('records')">Records &amp; Print</button>
+    </div>
+  </header>
+  <div class="container">
+    <div id="wizardView" class="card">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="stepCounter">Step 1 of 8</span>
+          <span id="editingBadge" style="color: var(--accent);"></span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <h2 class="step-label" id="stepLabel">Date</h2>
+      <p class="step-hint" id="stepHint"></p>
+      <div id="inputContainer"></div>
+      <div class="chips" id="chipsContainer"></div>
+      <div class="wizard-actions">
+        <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()">Back</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="nextStep()">Next</button>
+      </div>
+    </div>
+    <div id="recordsView" class="card hidden">
+      <div class="print-header">
+        <h2>Aircraft Maintenance Log Report</h2>
+        <p id="printSubtitle"></p>
+      </div>
+      <div class="filter-bar">
+        <select id="filterMode" onchange="toggleMonthPicker(); renderRecords();">
+          <option value="all">All Records (Combined)</option>
+          <option value="month">Specific Month</option>
+        </select>
+        <input type="month" id="monthPicker" class="hidden" onchange="renderRecords()" />
+        <div class="actions-group">
+          <button class="action-btn csv-btn" onclick="exportCSV()">Export CSV</button>
+          <button class="action-btn json-btn" onclick="exportJSON()">Export JSON</button>
+          <button class="action-btn print-btn" onclick="printReport()">Print / Save PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Date</th><th>Type</th><th>Reg</th><th>Location</th>
+              <th>Type of Service</th><th>Defects</th><th>TLB#</th><th>DDL#</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state hidden">No maintenance records found for this selection.</div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const STORAGE_KEY = 'ac_maint_log_en_v1';
+    const steps = [
+      { key: 'date', label: 'Date', hint: 'Select the date of maintenance.', type: 'date', required: true },
+      { key: 'type', label: 'Aircraft Type', hint: 'Enter or select the aircraft type.', type: 'text', placeholder: 'e.g., A320, B737-800, E180', chips: ['A320', 'B738', 'E180', 'A321', 'B787'], required: true },
+      { key: 'reg', label: 'Registration (Reg)', hint: 'Enter the aircraft tail number.', type: 'text', placeholder: 'e.g., SU-GCE', required: true },
+      { key: 'location', label: 'Location', hint: 'Enter or select the station code.', type: 'text', placeholder: 'e.g., ASW, CAI, JED', chips: ['ASW', 'CAI', 'JED', 'LXR', 'HRG'], required: true },
+      { key: 'service', label: 'Type of Service', hint: 'Enter or select the service performed.', type: 'text', placeholder: 'e.g., Transit Check, Daily Check', chips: ['Transit Check', 'Daily Check', 'Weekly Check', 'A-Check', 'Defect Rectification'], required: true },
+      { key: 'defects', label: 'Defects', hint: 'Describe any defects found or enter NIL.', type: 'textarea', placeholder: 'Enter defect details or NIL', chips: ['NIL'], required: false },
+      { key: 'tlb', label: 'TLB#', hint: 'Enter the Technical Log Book number.', type: 'text', placeholder: 'e.g., 45821', required: false },
+      { key: 'ddl', label: 'DDL#', hint: 'Enter the Deferred Defect Log number (or N/A).', type: 'text', placeholder: 'e.g., DDL-014 or N/A', chips: ['N/A'], required: false }
+    ];
+    let records = loadRecords(), currentStep = 0, formData = createEmptyForm(), editingId = null;
+    function createEmptyForm() { return { date: new Date().toISOString().split('T')[0], type: '', reg: '', location: '', service: '', defects: '', tlb: '', ddl: '' }; }
+    function loadRecords() {
+      try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) return JSON.parse(saved); } catch (e) {}
+      return [
+        { id: 1, date: '2026-12-18', type: 'A320', reg: 'SU-GCE', location: 'ASW', service: 'Daily Check', defects: 'NIL', tlb: '10482', ddl: 'N/A' },
+        { id: 2, date: '2026-12-05', type: 'B738', reg: 'SU-GCS', location: 'CAI', service: 'Transit Check', defects: 'Landing light replaced', tlb: '10410', ddl: 'N/A' },
+        { id: 3, date: '2026-11-28', type: 'E180', reg: 'SU-GCF', location: 'ASW', service: 'Weekly Check', defects: 'Cabin reading light seat 12A', tlb: '10355', ddl: 'DDL-09' }
+      ];
+    }
+    function saveRecords() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+    function switchTab(tab) {
+      const isEntry = tab === 'entry';
+      document.getElementById('wizardView').classList.toggle('hidden', !isEntry);
+      document.getElementById('recordsView').classList.toggle('hidden', isEntry);
+      document.getElementById('tabEntry').classList.toggle('active', isEntry);
+      document.getElementById('tabRecords').classList.toggle('active', !isEntry);
+      if (!isEntry) renderRecords();
+    }
+    function renderStep() {
+      const s = steps[currentStep];
+      document.getElementById('stepCounter').textContent = `Step ${currentStep + 1} of ${steps.length}`;
+      document.getElementById('editingBadge').textContent = editingId ? 'Editing Record' : '';
+      document.getElementById('progressFill').style.width = `${((currentStep + 1) / steps.length) * 100}%`;
+      document.getElementById('stepLabel').textContent = s.label;
+      document.getElementById('stepHint').textContent = s.hint;
+      const inputContainer = document.getElementById('inputContainer');
+      if (s.type === 'textarea') {
+        inputContainer.innerHTML = `<textarea id="stepInput" placeholder="${s.placeholder || ''}">${escapeHtml(formData[s.key] || '')}</textarea>`;
+      } else {
+        inputContainer.innerHTML = `<input id="stepInput" type="${s.type}" placeholder="${s.placeholder || ''}" value="${escapeHtml(formData[s.key] || '')}" />`;
+      }
+      const chipsContainer = document.getElementById('chipsContainer');
+      chipsContainer.innerHTML = '';
+      if (s.chips) {
+        s.chips.forEach(chip => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'chip'; btn.textContent = chip;
+          btn.onclick = () => { document.getElementById('stepInput').value = chip; formData[s.key] = chip; };
+          chipsContainer.appendChild(btn);
+        });
+      }
+      document.getElementById('prevBtn').disabled = currentStep === 0;
+      document.getElementById('prevBtn').style.opacity = currentStep === 0 ? '0.45' : '1';
+      const nextBtn = document.getElementById('nextBtn');
+      if (currentStep === steps.length - 1) { nextBtn.textContent = editingId ? 'Update Record' : 'Save Record'; nextBtn.className = 'btn btn-success'; }
+      else { nextBtn.textContent = 'Next'; nextBtn.className = 'btn btn-primary'; }
+    }
+    function prevStep() { saveCurrentInput(); if (currentStep > 0) { currentStep--; renderStep(); } }
+    function nextStep() {
+      const val = saveCurrentInput(); const s = steps[currentStep];
+      if (s.required && !val) { showToast(`Please enter ${s.label}`); return; }
+      if (currentStep < steps.length - 1) { currentStep++; renderStep(); } else { submitForm(); }
+    }
+    function saveCurrentInput() { const el = document.getElementById('stepInput'); const val = el ? el.value.trim() : ''; formData[steps[currentStep].key] = val; return val; }
+    function submitForm() {
+      if (editingId) { const idx = records.findIndex(r => r.id === editingId); if (idx !== -1) records[idx] = { ...formData, id: editingId }; showToast('Record updated'); }
+      else { records.push({ ...formData, id: Date.now() }); showToast('Record saved'); }
+      saveRecords(); editingId = null; formData = createEmptyForm(); currentStep = 0; renderStep(); switchTab('records');
+    }
+    function editRecord(id) {
+      const r = records.find(item => item.id === id); if (!r) return;
+      editingId = r.id; formData = { date: r.date, type: r.type, reg: r.reg, location: r.location, service: r.service, defects: r.defects, tlb: r.tlb, ddl: r.ddl };
+      currentStep = 0; renderStep(); switchTab('entry');
+    }
+    function deleteRecord(id) { if (!confirm('Delete this record?')) return; records = records.filter(r => r.id !== id); saveRecords(); renderRecords(); showToast('Record deleted'); }
+    function toggleMonthPicker() {
+      const mode = document.getElementById('filterMode').value; const picker = document.getElementById('monthPicker');
+      picker.classList.toggle('hidden', mode !== 'month');
+      if (mode === 'month' && !picker.value) picker.value = new Date().toISOString().slice(0, 7);
+    }
+    function getFilteredAndSorted() {
+      const mode = document.getElementById('filterMode').value; const month = document.getElementById('monthPicker').value;
+      let list = [...records];
+      if (mode === 'month' && month) list = list.filter(r => (r.date || '').startsWith(month));
+      list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      return list;
+    }
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+    function csvEscape(val) {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    function exportCSV() {
+      const list = getFilteredAndSorted();
+      if (list.length === 0) { showToast('No records to export'); return; }
+      const headers = ['Date', 'Type', 'Reg', 'Location', 'Type of Service', 'Defects', 'TLB#', 'DDL#'];
+      const rows = list.map(r => [r.date, r.type, r.reg, r.location, r.service, r.defects || 'NIL', r.tlb || '-', r.ddl || '-'].map(csvEscape).join(','));
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const mode = document.getElementById('filterMode').value;
+      const month = document.getElementById('monthPicker').value;
+      const suffix = (mode === 'month' && month) ? month : 'all';
+      downloadBlob(csvContent, `aircraft-maintenance-log-${suffix}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV exported');
+    }
+    function exportJSON() {
+      const list = getFilteredAndSorted();
+      if (list.length === 0) { showToast('No records to export'); return; }
+      const mode = document.getElementById('filterMode').value;
+      const month = document.getElementById('monthPicker').value;
+      const suffix = (mode === 'month' && month) ? month : 'all';
+      const jsonContent = JSON.stringify(list, null, 2);
+      downloadBlob(jsonContent, `aircraft-maintenance-log-${suffix}.json`, 'application/json;charset=utf-8;');
+      showToast('JSON exported');
+    }
+    function renderRecords() {
+      const list = getFilteredAndSorted(); const tbody = document.getElementById('recordsBody'); const empty = document.getElementById('emptyState');
+      const mode = document.getElementById('filterMode').value; const month = document.getElementById('monthPicker').value;
+      document.getElementById('printSubtitle').textContent = (mode === 'month' && month)
+        ? `Month: ${month} | Total Records: ${list.length} | Sorted Chronologically by Date`
+        : `All Records (Combined) | Total Records: ${list.length} | Sorted Chronologically by Date`;
+      tbody.innerHTML = '';
+      if (list.length === 0) { empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      list.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx + 1}</td><td style="white-space:nowrap;">${escapeHtml(r.date)}</td><td>${escapeHtml(r.type)}</td><td><strong>${escapeHtml(r.reg)}</strong></td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.service)}</td><td>${escapeHtml(r.defects || 'NIL')}</td><td>${escapeHtml(r.tlb || '-')}</td><td>${escapeHtml(r.ddl || '-')}</td><td class="no-print" style="white-space:nowrap;"><button class="btn-edit" onclick="editRecord(${r.id})">Edit</button> <button class="btn-danger" onclick="deleteRecord(${r.id})">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    function printReport() { renderRecords(); window.print(); }
+    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    renderStep(); renderRecords();
+  </script>
+</body>
+</html>
